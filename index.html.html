@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  PERSONALIZE ME:
+  - Hero / message text: edit copy inside <section class="hero"> and <section class="message">
+  - "Reasons I Love You" cards: edit the 6 cards inside <section class="reasons">
+  - Memory timeline: edit the 5 entries inside <section class="timeline"> with your real dates & memories
+  - Music: the music button generates a soft ambient tone with the Web Audio API (no file needed).
+    To use a real song instead, add: <audio id="realSong" src="your-song.mp3" loop></audio>
+    and swap the calls to startMusic()/stopMusic() for realSong.play()/realSong.pause().
+-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7d9e8">
+<title>I'm Truly Sorry ❤️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,500;1,600;1,700&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --white:#ffffff;
+    --cream:#fff7fa;
+    --blush-soft:#ffeef5;
+    --blush:#fbd0e3;
+    --blush-deep:#f199c0;
+    --lavender-soft:#f1e9fb;
+    --lavender:#ddc7f2;
+    --lavender-deep:#b794e0;
+    --rose:#e85d8a;
+    --rose-deep:#c93f72;
+    --plum:#43213c;
+    --plum-soft:#7a5270;
+    --gold:#d9b46c;
+    --gold-soft:#efdcb5;
+    --shadow:rgba(186,104,150,.22);
+  }
+
+  *,*::before,*::after{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:'Jost',sans-serif;
+    color:var(--plum);
+    background:linear-gradient(190deg,var(--cream) 0%,var(--blush-soft) 28%,var(--lavender-soft) 62%,var(--blush-soft) 100%);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  img,svg{display:block;max-width:100%;}
+  ::selection{background:var(--blush-deep);color:#fff;}
+  a{color:inherit;}
+
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:var(--blush-soft);}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(var(--rose),var(--lavender-deep));border-radius:10px;}
+
+  a:focus-visible,button:focus-visible{
+    outline:2px solid var(--rose-deep);
+    outline-offset:3px;
+    border-radius:6px;
+  }
+
+  /* ---------- layout helpers ---------- */
+  section{
+    position:relative;
+    z-index:2;
+    max-width:1180px;
+    margin:0 auto;
+    padding:clamp(64px,10vh,120px) 24px;
+  }
+  .section-head{text-align:center;margin-bottom:44px;}
+  .eyebrow{
+    font-family:'Jost',sans-serif;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    font-size:.76rem;
+    font-weight:600;
+    color:var(--rose-deep);
+    margin:0 0 14px;
+  }
+  .section-head h2{
+    font-family:'Playfair Display',serif;
+    font-style:italic;
+    font-weight:600;
+    font-size:clamp(1.9rem,4vw,2.7rem);
+    margin:0;
+    color:var(--plum);
+  }
+  .divider{
+    width:74px;height:2px;
+    margin:20px auto 0;
+    background:linear-gradient(90deg,transparent,var(--rose-deep),transparent);
+  }
+
+  .glass{
+    background:rgba(255,255,255,.55);
+    backdrop-filter:blur(18px) saturate(160%);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(255,255,255,.65);
+    box-shadow:0 8px 32px var(--shadow), inset 0 1px 0 rgba(255,255,255,.5);
+    border-radius:28px;
+  }
+
+  .reveal{
+    opacity:0;
+    transform:translateY(34px);
+    transition:opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1);
+  }
+  .reveal.in-view{opacity:1;transform:translateY(0);}
+
+  /* ---------- floating hearts background ---------- */
+  #heartsBg{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    overflow:hidden;
+    pointer-events:none;
+  }
+  .floating-heart{
+    position:absolute;
+    bottom:-12%;
+    opacity:0;
+    animation-name:floatUp;
+    animation-timing-function:ease-in;
+    animation-iteration-count:infinite;
+    will-change:transform,opacity;
+  }
+  .floating-heart svg{width:100%;height:100%;}
+  @keyframes floatUp{
+    0%{transform:translateY(0) translateX(0) rotate(0deg);opacity:0;}
+    8%{opacity:var(--ho,.6);}
+    50%{transform:translateY(-55vh) translateX(var(--dr,16px)) rotate(180deg);}
+    92%{opacity:var(--ho,.6);}
+    100%{transform:translateY(-118vh) translateX(0) rotate(360deg);opacity:0;}
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:max(64px,8vh) 24px;
+  }
+  .hero-inner{
+    max-width:680px;
+    padding:clamp(40px,7vw,76px) clamp(26px,7vw,68px);
+  }
+  .hero-title{
+    font-family:'Playfair Display',serif;
+    font-style:italic;
+    font-weight:600;
+    font-size:clamp(2.4rem,6.4vw,4.2rem);
+    line-height:1.1;
+    margin:0;
+    background:linear-gradient(100deg,var(--plum) 25%,var(--rose-deep) 45%,var(--gold) 58%,var(--plum) 80%);
+    background-size:260% auto;
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    animation:shimmer 10s linear infinite;
+  }
+  @keyframes shimmer{0%{background-position:0% 50%;}100%{background-position:260% 50%;}}
+
+  .hero-heart{position:relative;width:84px;height:84px;margin:24px auto 26px;}
+  .beating-heart{
+    width:100%;height:100%;
+    fill:var(--rose-deep);
+    filter:drop-shadow(0 8px 16px rgba(201,63,114,.45));
+    animation:beat 1.15s ease-in-out infinite;
+  }
+  @keyframes beat{
+    0%,100%{transform:scale(1);}
+    25%{transform:scale(1.12);}
+    40%{transform:scale(.96);}
+    60%{transform:scale(1.08);}
+  }
+  .heart-glow{
+    position:absolute;inset:-32%;
+    background:radial-gradient(circle,rgba(232,93,138,.4),transparent 70%);
+    filter:blur(12px);
+    animation:glowPulse 1.15s ease-in-out infinite;
+    z-index:-1;
+  }
+  @keyframes glowPulse{
+    0%,100%{opacity:.5;transform:scale(.9);}
+    50%{opacity:.9;transform:scale(1.18);}
+  }
+
+  .hero-subtitle{
+    font-size:clamp(1.05rem,2.4vw,1.3rem);
+    color:var(--plum-soft);
+    line-height:1.6;
+    font-weight:300;
+    margin:0 0 32px;
+  }
+  .scroll-cue{
+    display:inline-flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    text-decoration:none;
+    color:var(--rose-deep);
+    font-size:.82rem;
+    letter-spacing:.08em;
+    font-weight:500;
+    opacity:.85;
+    transition:opacity .3s,transform .3s;
+  }
+  .scroll-cue:hover{opacity:1;transform:translateY(3px);}
+  .scroll-cue svg{width:18px;height:18px;animation:bob 2s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(6px);}}
+
+  /* ---------- message ---------- */
+  .message-card{padding:clamp(36px,6vw,64px);}
+  .message-text{display:flex;flex-direction:column;align-items:center;}
+  .message-text p{
+    max-width:620px;
+    font-size:1.05rem;
+    line-height:1.9;
+    color:var(--plum-soft);
+    margin:0 0 22px;
+    font-weight:300;
+  }
+  .message-text p:first-of-type::first-letter{
+    font-family:'Playfair Display',serif;
+    font-weight:700;
+    font-size:2.6em;
+    line-height:.7;
+    float:left;
+    padding:.05em .08em 0 0;
+    color:var(--rose-deep);
+  }
+  .signoff{
+    font-family:'Playfair Display',serif;
+    font-style:italic;
+    font-size:1.2rem;
+    color:var(--plum);
+    margin-top:8px;
+    text-align:center;
+  }
+  .signoff span{display:block;color:var(--rose-deep);margin-top:4px;}
+
+  /* ---------- reasons ---------- */
+  .reasons-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:26px;
+  }
+  .reason-card{
+    padding:36px 26px;
+    text-align:center;
+    transition:transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s;
+  }
+  .reason-card:hover{
+    transform:translateY(-10px) scale(1.02);
+    box-shadow:0 22px 46px var(--shadow), inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .icon-badge{
+    width:62px;height:62px;
+    margin:0 auto 18px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--blush-soft),var(--lavender-soft));
+    color:var(--rose-deep);
+    box-shadow:0 6px 16px var(--shadow);
+    transition:transform .45s;
+  }
+  .reason-card:hover .icon-badge{transform:rotate(-8deg) scale(1.08);}
+  .icon-badge svg{width:28px;height:28px;}
+  .reason-card h3{
+    font-family:'Playfair Display',serif;
+    font-weight:600;
+    font-size:1.22rem;
+    margin:0 0 10px;
+    color:var(--plum);
+  }
+  .reason-card p{
+    font-size:.95rem;line-height:1.65;
+    color:var(--plum-soft);
+    margin:0;font-weight:300;
+  }
+
+  /* ---------- timeline ---------- */
+  .timeline{margin-top:20px;position:relative;}
+  .timeline::before{
+    content:'';
+    position:absolute;
+    left:50%;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(var(--rose-deep),var(--lavender-deep));
+    opacity:.45;
+    transform:translateX(-50%);
+  }
+  .timeline-item{
+    display:flex;
+    justify-content:flex-end;
+    width:100%;
+    padding-bottom:54px;
+    position:relative;
+  }
+  .timeline-item:nth-child(even){justify-content:flex-start;}
+  .timeline-item .timeline-content{width:calc(50% - 50px);}
+  .timeline-item:nth-child(odd) .timeline-content{text-align:right;}
+  .timeline-item:nth-child(even) .timeline-content{text-align:left;}
+  .timeline-icon{
+    position:absolute;left:50%;top:0;
+    transform:translateX(-50%);
+    width:46px;height:46px;
+    border-radius:50%;
+    background:var(--white);
+    border:2px solid var(--rose-deep);
+    color:var(--rose-deep);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px var(--shadow);
+    z-index:2;
+  }
+  .timeline-icon svg{width:20px;height:20px;}
+  .timeline-content{padding:18px 22px;}
+  .timeline-date{
+    font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--rose-deep);font-weight:600;margin:0 0 6px;
+  }
+  .timeline-content h3{
+    font-family:'Playfair Display',serif;font-style:italic;
+    font-size:1.28rem;margin:0 0 8px;color:var(--plum);
+  }
+  .timeline-content p{
+    font-size:.92rem;line-height:1.6;color:var(--plum-soft);
+    margin:0;font-weight:300;
+  }
+
+  /* ---------- forgiveness ---------- */
+  .forgiveness{text-align:center;}
+  .big-ask{
+    font-family:'Playfair Display',serif;font-style:italic;font-weight:600;
+    font-size:clamp(2rem,5.2vw,3.2rem);margin:0 0 14px;color:var(--plum);
+  }
+  .forgiveness .sub{color:var(--plum-soft);margin:0 0 40px;font-weight:300;}
+  .forgiveness-buttons{
+    display:flex;gap:20px;justify-content:center;flex-wrap:wrap;
+  }
+  .btn{
+    font-family:'Jost',sans-serif;font-size:1rem;font-weight:600;
+    padding:16px 38px;border-radius:50px;border:none;cursor:pointer;
+    transition:transform .35s,box-shadow .35s,background .35s;
+  }
+  .btn-yes{
+    background:linear-gradient(135deg,var(--rose),var(--rose-deep));
+    color:#fff;
+    box-shadow:0 10px 28px rgba(201,63,114,.4);
+    animation:pulseBtn 2.6s ease-in-out infinite;
+  }
+  .btn-yes:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 16px 36px rgba(201,63,114,.5);}
+  @keyframes pulseBtn{
+    0%,100%{box-shadow:0 10px 28px rgba(201,63,114,.4);}
+    50%{box-shadow:0 10px 38px rgba(201,63,114,.65);}
+  }
+  .btn-think{
+    background:rgba(255,255,255,.55);
+    color:var(--plum);
+    border:1.5px solid rgba(183,148,224,.55);
+    backdrop-filter:blur(10px);
+  }
+  .btn-think:hover{transform:translateY(-3px);background:rgba(255,255,255,.78);}
+
+  .forgiveness-result{margin-top:42px;min-height:70px;}
+  .result-message{
+    display:inline-block;
+    padding:22px 36px;
+    font-family:'Playfair Display',serif;
+    font-style:italic;
+    font-size:1.2rem;
+    color:var(--rose-deep);
+    animation:popIn .6s cubic-bezier(.2,.8,.2,1.2);
+  }
+  .result-message.thinking{color:var(--lavender-deep);}
+  .result-sub{
+    display:block;
+    font-family:'Jost',sans-serif;
+    font-style:normal;
+    font-size:.85rem;
+    color:var(--plum-soft);
+    margin-top:8px;
+    font-weight:300;
+  }
+  @keyframes popIn{
+    0%{opacity:0;transform:scale(.85) translateY(10px);}
+    100%{opacity:1;transform:scale(1) translateY(0);}
+  }
+
+  .celebration-burst{
+    position:fixed;inset:0;z-index:50;
+    overflow:hidden;pointer-events:none;
+  }
+  .burst-heart{
+    position:absolute;bottom:-6%;opacity:0;
+    animation-name:burstUp;
+    animation-timing-function:ease-out;
+    animation-fill-mode:forwards;
+  }
+  .burst-heart svg{width:100%;height:100%;}
+  @keyframes burstUp{
+    0%{transform:translateY(0) scale(.4) rotate(0deg);opacity:0;}
+    12%{opacity:1;}
+    100%{transform:translateY(-105vh) scale(1) rotate(340deg);opacity:0;}
+  }
+
+  @media (max-width:420px){
+    .forgiveness-buttons{flex-direction:column;align-items:center;}
+    .btn{width:100%;max-width:280px;}
+  }
+
+  /* ---------- music button ---------- */
+  .music-toggle{
+    position:fixed;bottom:24px;right:24px;
+    width:54px;height:54px;border-radius:50%;
+    background:rgba(255,255,255,.6);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.75);
+    box-shadow:0 8px 22px var(--shadow);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;z-index:40;
+    color:var(--rose-deep);
+    transition:transform .3s,background .3s;
+  }
+  .music-toggle:hover{transform:scale(1.08);}
+  .music-toggle svg{width:22px;height:22px;}
+  .music-toggle .icon-eq{display:none;gap:3px;align-items:flex-end;height:18px;}
+  .music-toggle.playing{
+    background:linear-gradient(135deg,var(--rose),var(--lavender-deep));
+    color:#fff;
+    animation:musicPulse 1.8s ease-in-out infinite;
+  }
+  .music-toggle.playing .icon-note{display:none;}
+  .music-toggle.playing .icon-eq{display:flex;}
+  .icon-eq span{width:4px;background:currentColor;border-radius:2px;animation:eqBounce .9s ease-in-out infinite;}
+  .icon-eq span:nth-child(1){height:8px;animation-delay:0s;}
+  .icon-eq span:nth-child(2){height:16px;animation-delay:.15s;}
+  .icon-eq span:nth-child(3){height:10px;animation-delay:.3s;}
+  @keyframes eqBounce{0%,100%{transform:scaleY(.4);}50%{transform:scaleY(1);}}
+  @keyframes musicPulse{
+    0%,100%{box-shadow:0 8px 22px var(--shadow);}
+    50%{box-shadow:0 8px 30px rgba(186,104,150,.55);}
+  }
+
+  /* ---------- footer ---------- */
+  .footer{text-align:center;padding:54px 24px 44px;position:relative;z-index:2;}
+  .footer p{
+    font-family:'Playfair Display',serif;font-style:italic;
+    font-size:1.5rem;color:var(--rose-deep);margin:0;
+  }
+  .footer .sub{
+    font-family:'Jost',sans-serif;font-size:.8rem;color:var(--plum-soft);
+    margin-top:8px;font-weight:300;letter-spacing:.04em;
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:900px){
+    .reasons-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:760px){
+    .timeline::before{left:22px;}
+    .timeline-item,.timeline-item:nth-child(even){justify-content:flex-start;padding-left:58px;}
+    .timeline-item .timeline-content,.timeline-item:nth-child(odd) .timeline-content{width:100%;text-align:left;}
+    .timeline-icon{left:22px;}
+  }
+  @media (max-width:600px){
+    .reasons-grid{grid-template-columns:1fr;}
+    section{padding:56px 18px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation-duration:.001ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001ms !important;
+    }
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+
+<div id="heartsBg" aria-hidden="true"></div>
+
+<main>
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero" id="hero">
+    <div class="hero-inner glass reveal">
+      <p class="eyebrow">A Letter For You</p>
+      <h1 class="hero-title">I'm Truly Sorry <span aria-hidden="true">❤️</span></h1>
+
+      <div class="hero-heart" aria-hidden="true">
+        <span class="heart-glow"></span>
+        <svg class="beating-heart" viewBox="0 0 24 24">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+
+      <p class="hero-subtitle">You mean the world to me, and I never wanted to hurt you.</p>
+
+      <a href="#message" class="scroll-cue">
+        <span>Read My Heart</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </a>
+    </div>
+  </section>
+
+  <!-- ===================== MESSAGE ===================== -->
+  <section class="message" id="message">
+    <div class="message-card glass reveal">
+      <div class="section-head">
+        <p class="eyebrow">From My Heart</p>
+        <h2>I Know I Hurt You — And I'm Truly Sorry</h2>
+        <div class="divider"></div>
+      </div>
+      <div class="message-text">
+        <p>There's no easy way to say this, so I'll just say it plainly: I made a mistake, and you're the one who had to carry the weight of it. I'm not writing this expecting to be forgiven right away. I'm writing it because you deserve to hear, clearly and without excuses, that I know I hurt you.</p>
+        <p>Mistakes happen — I think we both know that's true. But that's not an excuse, and it isn't meant to be one. What I need you to know is that nothing about how I feel for you was ever a mistake. Every late-night conversation, every small kindness, every reason I'm still here — that part has always been real.</p>
+        <p>I'm not asking you to forget what happened. I'm only asking for the chance to show you, through actions and not just words, that I can do better. You deserve to feel safe, valued, and loved without question. That's what I want to give you, starting now.</p>
+        <p class="signoff">With all my heart,<span>always.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== REASONS ===================== -->
+  <section class="reasons" id="reasons">
+    <div class="section-head reveal">
+      <p class="eyebrow">Just A Few Reasons</p>
+      <h2>Why You're So Easy To Love</h2>
+      <div class="divider"></div>
+    </div>
+
+    <div class="reasons-grid">
+
+      <div class="reason-card glass reveal">
+        <div class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>
+          </svg>
+        </div>
+        <h3>Your Smile</h3>
+        <p>It has this quiet way of making even my hardest days feel lighter. I don't think you know how much it means to me.</p>
+      </div>
+
+      <div class="reason-card glass reveal">
+        <div class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+        <h3>Your Kindness</h3>
+        <p>You care for people gently, without ever keeping score — and somehow, I always feel it most.</p>
+      </div>
+
+      <div class="reason-card glass reveal">
+        <div class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18h18L13 6 9.5 12 7 9 3 18z"/>
+          </svg>
+        </div>
+        <h3>Your Strength</h3>
+        <p>You carry more than anyone realizes, and you still show up with so much grace. I notice, even when you think no one does.</p>
+      </div>
+
+      <div class="reason-card glass reveal">
+        <div class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>
+          </svg>
+        </div>
+        <h3>Your Laugh</h3>
+        <p>It's unguarded, honest, completely you — and it's still my favorite sound in the world.</p>
+      </div>
+
+      <div class="reason-card glass reveal">
+        <div class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" transform="translate(-2,1) scale(.78)" opacity=".55"/>
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" transform="translate(12,1) scale(.78)"/>
+          </svg>
+        </div>
+        <h3>The Way You Love</h3>
+        <p>Fully, openly, without holding back. You make loving someone look easy, even on the hard days.</p>
+      </div>
+
+      <div class="reason-card glass reveal">
+        <div class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3l1.8 5.4L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.6L12 3z"/>
+          </svg>
+        </div>
+        <h3>Simply You</h3>
+        <p>Not a version you put on for anyone else. Just you, exactly as you are — and that has always been more than enough.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== TIMELINE ===================== -->
+  <section class="timeline-section" id="timeline">
+    <div class="section-head reveal">
+      <p class="eyebrow">A Few Of My Favorite Moments</p>
+      <h2>Us, So Far</h2>
+      <div class="divider"></div>
+    </div>
+
+    <div class="timeline">
+
+      <div class="timeline-item reveal">
+        <div class="timeline-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>
+          </svg>
+        </div>
+        <div class="timeline-content glass">
+          <p class="timeline-date">Where It All Began</p>
+          <h3>The Day We Met</h3>
+          <p>An ordinary day that quietly turned into the one I replay the most.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item reveal">
+        <div class="timeline-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8h13a3 3 0 010 6h-1"/><path d="M4 8v8a3 3 0 003 3h6a3 3 0 003-3V8H4z"/><path d="M8 2v3M12 2v3"/>
+          </svg>
+        </div>
+        <div class="timeline-content glass">
+          <p class="timeline-date">Nervous Laughs, Easy Conversation</p>
+          <h3>Our First Date</h3>
+          <p>I was more nervous than I let on — and I liked you more with every minute that passed.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item reveal">
+        <div class="timeline-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 11l18-8-7 18-3-7-6-3z"/>
+          </svg>
+        </div>
+        <div class="timeline-content glass">
+          <p class="timeline-date">Somewhere Far From Home</p>
+          <h3>A Trip We Won't Forget</h3>
+          <p>New places, the same comfort. I learned that home was never really a place — it was you.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item reveal">
+        <div class="timeline-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 16a4 4 0 010-8 5 5 0 019.6-1.5A4.5 4.5 0 0117 16H7z"/><path d="M8 19v2M12 19v3M16 19v2"/>
+          </svg>
+        </div>
+        <div class="timeline-content glass">
+          <p class="timeline-date">The Hard Days, Together</p>
+          <h3>Through Every Storm</h3>
+          <p>Even when things got difficult, some part of me always knew you were worth fighting for.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item reveal">
+        <div class="timeline-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+        <div class="timeline-content glass">
+          <p class="timeline-date">Still Choosing You</p>
+          <h3>Today, And Every Day After</h3>
+          <p>Still here. Still grateful. Still choosing you — mistakes and all.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== FORGIVENESS ===================== -->
+  <section class="forgiveness" id="forgiveness">
+    <div class="reveal">
+      <p class="eyebrow">One Last Thing</p>
+      <h2 class="big-ask">Will You Forgive Me? <span aria-hidden="true">💖</span></h2>
+      <p class="sub">Take all the time you need. I'm not going anywhere.</p>
+
+      <div class="forgiveness-buttons">
+        <button class="btn btn-yes" id="yesBtn">Yes <span aria-hidden="true">❤️</span></button>
+        <button class="btn btn-think" id="thinkBtn">Still Thinking <span aria-hidden="true">🤔</span></button>
+      </div>
+
+      <div class="forgiveness-result" id="forgivenessResult" aria-live="polite"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p>Forever Yours <span aria-hidden="true">❤️</span></p>
+  <p class="sub">Made with love, just for you.</p>
+</footer>
+
+<button class="music-toggle" id="musicToggle" aria-label="Play romantic background music" aria-pressed="false" title="Romantic background music">
+  <svg class="icon-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>
+  </svg>
+  <span class="icon-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+</button>
+
+<script>
+(function(){
+  "use strict";
+  var HEART_PATH = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+
+  /* ---------- ambient floating hearts (background) ---------- */
+  function spawnFloatingHearts(){
+    var container = document.getElementById('heartsBg');
+    if(!container) return;
+    var colors = ['#f199c0','#ddc7f2','#ffffff','#d9b46c'];
+    var count = window.innerWidth < 600 ? 14 : 22;
+    for(var i=0;i<count;i++){
+      var size = 12 + Math.random()*22;
+      var left = Math.random()*100;
+      var duration = 14 + Math.random()*14;
+      var delay = -Math.random()*duration;
+      var drift = Math.round(Math.random()*60-30) + 'px';
+      var opacity = (0.35 + Math.random()*0.45).toFixed(2);
+      var color = colors[Math.floor(Math.random()*colors.length)];
+
+      var wrap = document.createElement('div');
+      wrap.className = 'floating-heart';
+      wrap.style.left = left + '%';
+      wrap.style.width = size + 'px';
+      wrap.style.height = size + 'px';
+      wrap.style.animationDuration = duration + 's';
+      wrap.style.animationDelay = delay + 's';
+      wrap.style.setProperty('--dr', drift);
+      wrap.style.setProperty('--ho', opacity);
+      wrap.style.color = color;
+      wrap.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="'+HEART_PATH+'"/></svg>';
+      container.appendChild(wrap);
+    }
+  }
+  spawnFloatingHearts();
+
+  /* ---------- scroll reveal ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var observer = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          entry.target.classList.add('in-view');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+    revealEls.forEach(function(el){ observer.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in-view'); });
+  }
+
+  /* ---------- forgiveness interaction ---------- */
+  var yesBtn = document.getElementById('yesBtn');
+  var thinkBtn = document.getElementById('thinkBtn');
+  var resultBox = document.getElementById('forgivenessResult');
+
+  function clearResult(){ resultBox.innerHTML = ''; }
+
+  function showYes(){
+    clearResult();
+    var msg = document.createElement('div');
+    msg.className = 'result-message';
+    msg.innerHTML = 'Thank You For Giving Us Another Chance <span aria-hidden="true">❤️</span><span class="result-sub">I promise to make it count.</span>';
+    resultBox.appendChild(msg);
+    burstHearts();
+  }
+
+  function showThinking(){
+    clearResult();
+    var msg = document.createElement('div');
+    msg.className = 'result-message thinking';
+    msg.innerHTML = "I'll keep trying because you're worth it <span aria-hidden=\"true\">💕</span><span class=\"result-sub\">No pressure — I'll be right here.</span>";
+    resultBox.appendChild(msg);
+  }
+
+  function burstHearts(){
+    var burst = document.createElement('div');
+    burst.className = 'celebration-burst';
+    document.body.appendChild(burst);
+    var colors = ['#e85d8a','#c93f72','#ddc7f2','#d9b46c','#ffffff'];
+    var count = 46;
+    for(var i=0;i<count;i++){
+      var el = document.createElement('div');
+      el.className = 'burst-heart';
+      var size = 14 + Math.random()*20;
+      var left = Math.random()*100;
+      var duration = 2.6 + Math.random()*2.2;
+      var delay = Math.random()*0.6;
+      el.style.left = left + '%';
+      el.style.width = size + 'px';
+      el.style.height = size + 'px';
+      el.style.animationDuration = duration + 's';
+      el.style.animationDelay = delay + 's';
+      el.style.color = colors[Math.floor(Math.random()*colors.length)];
+      el.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="'+HEART_PATH+'"/></svg>';
+      burst.appendChild(el);
+    }
+    setTimeout(function(){ burst.remove(); }, 5400);
+  }
+
+  if(yesBtn) yesBtn.addEventListener('click', showYes);
+  if(thinkBtn) thinkBtn.addEventListener('click', showThinking);
+
+  /* ---------- optional ambient background music (Web Audio, no file needed) ---------- */
+  var audioCtx, musicGain, musicNodes = [], musicPlaying = false;
+  var musicBtn = document.getElementById('musicToggle');
+
+  function startMusic(){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    var now = audioCtx.currentTime;
+    musicGain = audioCtx.createGain();
+    musicGain.gain.setValueAtTime(0, now);
+    musicGain.gain.linearRampToValueAtTime(0.06, now + 2);
+    musicGain.connect(audioCtx.destination);
+
+    var freqs = [261.63, 329.63, 392.0, 523.25];
+    musicNodes = [musicGain];
+    freqs.forEach(function(f, i){
+      var osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      var noteGain = audioCtx.createGain();
+      noteGain.gain.value = 0.22 - i*0.03;
+      var lfo = audioCtx.createOscillator();
+      lfo.frequency.value = 0.08 + i*0.025;
+      var lfoGain = audioCtx.createGain();
+      lfoGain.gain.value = 0.04;
+      lfo.connect(lfoGain);
+      lfoGain.connect(noteGain.gain);
+      osc.connect(noteGain);
+      noteGain.connect(musicGain);
+      osc.start();
+      lfo.start();
+      musicNodes.push(osc, lfo, noteGain, lfoGain);
+    });
+
+    musicPlaying = true;
+    musicBtn.classList.add('playing');
+    musicBtn.setAttribute('aria-pressed','true');
+    musicBtn.setAttribute('aria-label','Pause romantic background music');
+  }
+
+  function stopMusic(){
+    if(!audioCtx || !musicGain) return;
+    var now = audioCtx.currentTime;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(musicGain.gain.value, now);
+    musicGain.gain.linearRampToValueAtTime(0, now + 1);
+    var nodesToStop = musicNodes;
+    setTimeout(function(){
+      nodesToStop.forEach(function(n){
+        try{ n.stop && n.stop(); }catch(e){}
+        try{ n.disconnect && n.disconnect(); }catch(e){}
+      });
+    }, 1100);
+    musicNodes = [];
+    musicPlaying = false;
+    musicBtn.classList.remove('playing');
+    musicBtn.setAttribute('aria-pressed','false');
+    musicBtn.setAttribute('aria-label','Play romantic background music');
+  }
+
+  if(musicBtn){
+    musicBtn.addEventListener('click', function(){
+      if(musicPlaying) stopMusic(); else startMusic();
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
